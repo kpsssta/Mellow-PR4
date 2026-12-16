@@ -8,10 +8,27 @@ namespace Mellow;
 public partial class Shell:Window {
     readonly Client api=new();
     static string Images=>Path.Combine(AppContext.BaseDirectory,"Images");
-    [STAThread] public static void Main()=>new Application().Run(new Shell());
+    [STAThread] public static void Main(string[] args){
+        var app=new Application();
+        var shell=new Shell();
+        if(args.Contains("--check")){
+            shell.ShowInTaskbar=false;
+            shell.Opacity=0;
+            shell.Loaded+=async (_,_)=>{
+                try{
+                    await shell.Catalog();
+                    if(shell.Page.Children.OfType<WrapPanel>().Last().Children.Count==0) throw new Exception("Нет карточек");
+                    await shell.Details((await shell.api.Get("products"))[0]);
+                    await shell.Auth(true);
+                    app.Shutdown(0);
+                }catch(Exception e){Console.Error.WriteLine(e);app.Shutdown(1);}
+            };
+        }
+        app.Run(shell);
+    }
     public Shell(){
         InitializeComponent();
-        Loaded+=async (_,_)=>await Run(()=>Catalog());
+        if(!Environment.GetCommandLineArgs().Contains("--check")) Loaded+=async (_,_)=>await Run(()=>Catalog());
     }
     async Task Run(Func<Task> action){
         IsEnabled=false;Note.Text="";
@@ -131,3 +148,4 @@ public partial class Shell:Window {
         }
     }
 }
+

@@ -8,7 +8,7 @@ internal static class Commerce {
         app.MapPut("/me/cart/{id:int}",(HttpContext c,int id,int qty,bool? add,bool? move)=>{
             var d=c.Db();var u=c.UserId();
             d.Atomic(()=>{
-                Check(qty>=0,"Некорректное количество.");
+                Check(qty is >=0 and <=100000,"Некорректное количество.");
                 if(add==true)qty=checked(qty+Convert.ToInt32(d.Run("SELECT qty FROM cart WHERE uid=? AND pid=?",u,id).FirstOrDefault()?["qty"]));
                 if(qty==0){d.Run("DELETE FROM cart WHERE uid=? AND pid=?",u,id);return;}
                 Check(d.Run("SELECT id FROM products WHERE id=? AND active=1 AND stock>=?",id,qty).Count>0,"Товар недоступен или недостаточно остатка.");
@@ -88,3 +88,4 @@ internal static class Commerce {
 record Purchase(int Product,int Point,string? Address,long Total);
 record Label(string Name,int Id=0,bool Active=true);
 record Product(string Name,string Description,int Category,string Image,int Price,int Stock,int Pack,bool Active,int Id=0);
+
